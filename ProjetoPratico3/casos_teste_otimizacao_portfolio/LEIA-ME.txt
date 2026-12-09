@@ -1,0 +1,36 @@
+CASOS DE TESTE - TRABALHO PRATICO 3
+Otimização Discreta de Portfólio
+
+ARQUIVOS N02.txt a N20.txt
+- Um arquivo para cada tamanho N, de 2 até 20 empresas.
+- Cada linha de empresa contém: código + 12 retornos históricos + 1 retorno futuro.
+- Valores em formato decimal (ex.: 0.025 = 2,5%).
+- Os dados são determinísticos e foram construídos para variar médias, volatilidades e padrões mensais.
+
+CASOS ESPECIAIS
+- ESPECIAL_empresas_identicas.txt: históricos iguais entre as empresas, com retornos futuros diferentes.
+- ESPECIAL_todos_negativos.txt: todos os retornos históricos são negativos.
+- ESPECIAL_volatilidade_zero.txt: retornos constantes; o desvio padrão da carteira pode ser zero.
+- ESPECIAL_retorno_zero.txt: todos os retornos são zero.
+- ESPECIAL_muito_volatil.txt: oscilações elevadas para testar o cálculo do risco.
+
+VALIDACOES ESPERADAS
+1. Todo arquivo deve ser lido sem erro e conter exatamente N linhas de empresas.
+2. Cada empresa deve possuir exatamente 13 valores numéricos após o código.
+3. Todo peso deve pertencer a {0.0, 0.1, ..., 1.0}.
+4. A soma dos pesos deve ser exatamente 1.0 (preferencialmente representada internamente por inteiros de 0 a 10).
+5. Para N=2, existem 11 carteiras válidas; para N=3, 66; em geral, C(N+9,9).
+6. A Força Bruta deve encontrar o ótimo global nos tamanhos em que for executável.
+7. O Algoritmo Genético deve sempre devolver uma carteira válida, mesmo quando não atingir o ótimo global.
+8. O retorno futuro deve usar somente o 13º valor de cada empresa e os pesos encontrados com os 12 meses históricos.
+
+ATENCAO
+O enunciado não define como tratar Sharpe quando sigma = 0. Defina uma convenção
+explicitamente no programa/relatório (por exemplo, tratar como caso especial e não
+realizar divisão por zero). Também não especifica tolerância de empate nem parâmetros
+do Algoritmo Genético; documente essas decisões.
+
+CUSTO DA FORCA BRUTA
+O número de carteiras válidas cresce como C(N+9,9). Em N=20 são 10.015.005
+combinações. Use os casos grandes para medir desempenho com cuidado; não é necessário
+executar repetidamente a força bruta em N=20 para validar o AG.

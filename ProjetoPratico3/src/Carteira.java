@@ -17,6 +17,10 @@ public class Carteira {
         this.pesos = pesos;
     }
 
+    public void setPesos(double[] pesos) {
+        this.pesos = pesos;
+    }
+
     public void calcularRetornosMensais() {
         retornosMensais = new double[12];
         for (int i = 0; i < 12; i++) {
