@@ -4,8 +4,10 @@ public class AlgoritmoEvolutivo {
    ArrayList<Carteira> populacao;
    ArrayList<Double> chance =new ArrayList<>();
     int tamanhoPopulacao;
+    private long tempoInicializacaoNanos;
 
    AlgoritmoEvolutivo(Acoes[] acoes, int tamanhoPopulacao){
+        long inicioInicializacao = System.nanoTime();
         populacao = new ArrayList<>();
         this.tamanhoPopulacao = tamanhoPopulacao;
         for (int i = 0; i < tamanhoPopulacao; i++) {
@@ -14,6 +16,8 @@ public class AlgoritmoEvolutivo {
             populacao.add(carteira);
             chance.add(1.0);
         }
+
+        tempoInicializacaoNanos = System.nanoTime() - inicioInicializacao;
     }
 
     public Carteira gerarPopulacao(Acoes[] acoes){
@@ -27,24 +31,41 @@ public class AlgoritmoEvolutivo {
 
     private void normalizarPesos(double[] pesos) {
         if (pesos.length == 0) return;
-        double soma = 0.0;
-        for (double peso : pesos) soma += Math.max(0.0, peso);
+
+        int[] unidades = new int[pesos.length];
         int total = 0;
         for (int i = 0; i < pesos.length; i++) {
-            pesos[i] = soma == 0.0 ? 0 : Math.floor(Math.max(0.0, pesos[i]) / soma * 10);
-            total += (int) pesos[i];
+            double pesoLimitado = Math.max(0.0, Math.min(1.0, pesos[i]));
+            unidades[i] = (int) Math.round(pesoLimitado * 10);
+            total += unidades[i];
         }
-        while (total < 10) { pesos[(int) (Math.random() * pesos.length)]++; total++; }
-        while (total > 10) { int i = (int) (Math.random() * pesos.length); if (pesos[i] > 0) { pesos[i]--; total--; } }
-        for (int i = 0; i < pesos.length; i++) pesos[i] /= 10.0;
+
+        while (total < 10) {
+            int indice = (int) (Math.random() * unidades.length);
+            if (unidades[indice] < 10) {
+                unidades[indice]++;
+                total++;
+            }
+        }
+        while (total > 10) {
+            int indice = (int) (Math.random() * unidades.length);
+            if (unidades[indice] > 0) {
+                unidades[indice]--;
+                total--;
+            }
+        }
+
+        for (int i = 0; i < pesos.length; i++) {
+            pesos[i] = unidades[i] / 10.0;
+        }
     }
 
     public void mutacao(){
         for (Carteira carteira : populacao) {
-            if(Math.random() > 0.5) continue; // 50% de chance de mutação
+            if(Math.random() > 0.2) continue;
             double[] pesos = carteira.pesos;
             int index = (int) (Math.random() * pesos.length);
-            double mutacao = (Math.random() * 0.2) - 0.1; // Gera um valor de mutação entre -0.1 e 0.1
+            double mutacao = (Math.random() * 0.2) - 0.1;
             pesos[index] += mutacao;
             if (pesos[index] < 0) {
                 pesos[index] = 0;
@@ -170,6 +191,7 @@ public class AlgoritmoEvolutivo {
                 }
             }
         }
+        System.out.println("\nMelhor Carteira encontrada com base em " + tipo + ":");
         System.out.println("Melhor Carteira:");
         System.out.println("Pesos: ");
         for (double peso : melhorCarteira.pesos) {
@@ -181,30 +203,35 @@ public class AlgoritmoEvolutivo {
     }
 
     public void executarAlgoritmo(int geracoes, int tipo){
+        
+        long inicioExecucao = System.nanoTime();
         for (int i = 0; i < geracoes; i++) {
             mutacao();
             analisarPopulacao();
             if(tipo == 1){
                 atualizarChance("sharpe");
-            } else if (tipo == 2){
+            } else {
                 atualizarChance("retorno");
             }
             reproducao();
             analisarPopulacao();
             if(tipo == 1){
                 atualizarChance("sharpe");
-            } else if (tipo == 2){
+            } else{
                 atualizarChance("retorno");
             }
             reduzirPopulacao();
         }
+
+        analisarPopulacao();
+        double tempoExecucaoMs = (tempoInicializacaoNanos
+            + System.nanoTime() - inicioExecucao) / 1_000_000.0;
+
         if(tipo == 1){
-            analisarPopulacao();
             encontrarMelhorCarteira("sharpe");
-        } else if (tipo == 2){
-            analisarPopulacao();
+        } else {
             encontrarMelhorCarteira("retorno");
         }
+        System.out.println("Tempo de Execução (ms): " + tempoExecucaoMs);
     }
-
 }
