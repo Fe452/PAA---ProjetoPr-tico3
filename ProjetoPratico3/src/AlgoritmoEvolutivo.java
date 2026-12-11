@@ -1,290 +1,210 @@
 import java.util.ArrayList;
 
 public class AlgoritmoEvolutivo {
-    private static final double CHANCE_MINIMA_SOBREVIVENCIA = 0.10;
-    private static final double CHANCE_MAXIMA_SOBREVIVENCIA = 0.95;
-    private final int tamanhoPopulacao;
-    ArrayList<Carteira> populacao = new ArrayList<>();
-    ArrayList<Double> chanceDeSobrevivencia = new ArrayList<>();
+   ArrayList<Carteira> populacao;
+   ArrayList<Double> chance =new ArrayList<>();
+    int tamanhoPopulacao;
 
-    public AlgoritmoEvolutivo(Acoes[] acoes, int tamanhoPopulacao) {
-        this.tamanhoPopulacao = Math.max(0, tamanhoPopulacao);
-        for (int i = 0; i < this.tamanhoPopulacao; i++) {
-            Carteira carteira = gerarCarteira(acoes);
+   AlgoritmoEvolutivo(Acoes[] acoes, int tamanhoPopulacao){
+        populacao = new ArrayList<>();
+        this.tamanhoPopulacao = tamanhoPopulacao;
+        for (int i = 0; i < tamanhoPopulacao; i++) {
+            
+            Carteira carteira = gerarPopulacao(acoes);
             populacao.add(carteira);
+            chance.add(1.0);
         }
     }
 
-    public Carteira gerarCarteira(Acoes[] acoes) {
-        Carteira carteira = new Carteira(acoes);
-        int quantidadeAcoes = acoes.length;
-        int total = 0;
-        for (int i = 0; i < quantidadeAcoes; i++) {
-            int posicao = (int) (Math.random() * quantidadeAcoes); // Gera uma posição aleatória para a ação
-            if(carteira.pesos[posicao] > 0) {
-                continue;
-            }else carteira.pesos[posicao] = 0; // Inicializa o peso da ação como 0
-            int peso = (int) (Math.random() * (10 - total)); // Gera um peso aleatório entre 0 e 9
-            carteira.pesos[posicao] = peso / 10.0; // Converte para decimal
-            total += peso;
+    public Carteira gerarPopulacao(Acoes[] acoes){
+        double[] pesosAleatorios = new double[acoes.length];
+        for (int j = 0; j < acoes.length; j++) {
+            pesosAleatorios[j] = (int) (Math.random() * 11) / 10.0;
         }
-        if(total < 10 && carteira.pesos.length > 0) {
-            int posicao = (int) (Math.random() * carteira.pesos.length);
-            carteira.pesos[posicao] += (10 - total)/10.0; // Converte para decimal
-        }
-        return carteira;
+        normalizarPesos(pesosAleatorios);
+        return new Carteira(acoes, pesosAleatorios);
     }
 
-    public Carteira gerarCarteira(Carteira carteira1, Carteira carteira2) {
-        Carteira novaCarteira = new Carteira(carteira1.acoes);
-        int[] pesosEmDecimos = new int[carteira1.pesos.length];
+    private void normalizarPesos(double[] pesos) {
+        if (pesos.length == 0) return;
+        double soma = 0.0;
+        for (double peso : pesos) soma += Math.max(0.0, peso);
         int total = 0;
-        for (int i = 0; i < carteira1.pesos.length; i++) {
-            int peso1 = (int) Math.round(carteira1.pesos[i] * 10);
-            int peso2 = (int) Math.round(carteira2.pesos[i] * 10);
-            if (Math.random() < 0.5 && total + peso1 <= 10) {
-                pesosEmDecimos[i] = peso1;
-            } else if(total + peso2 <= 10) {
-                pesosEmDecimos[i] = peso2;
-            }else {
-                pesosEmDecimos[i] = 0;
-            }
-            total += pesosEmDecimos[i];
+        for (int i = 0; i < pesos.length; i++) {
+            pesos[i] = soma == 0.0 ? 0 : Math.floor(Math.max(0.0, pesos[i]) / soma * 10);
+            total += (int) pesos[i];
         }
-        if(total < 10 && pesosEmDecimos.length > 0) {
-            int posicao = (int) (Math.random() * pesosEmDecimos.length);
-            pesosEmDecimos[posicao] += 10 - total;
-        }
-        for (int i = 0; i < pesosEmDecimos.length; i++) {
-            novaCarteira.pesos[i] = pesosEmDecimos[i] / 10.0;
-        }
-        return novaCarteira;
+        while (total < 10) { pesos[(int) (Math.random() * pesos.length)]++; total++; }
+        while (total > 10) { int i = (int) (Math.random() * pesos.length); if (pesos[i] > 0) { pesos[i]--; total--; } }
+        for (int i = 0; i < pesos.length; i++) pesos[i] /= 10.0;
     }
 
     public void mutacao(){
-        for (int indice = 0; indice < populacao.size(); indice++) {
-            Carteira carteira = populacao.get(indice);
-            if(Math.random() < 0.1 && carteira.pesos.length > 1) {
-                if (Math.random() < 0.2) {
-                    populacao.set(indice, gerarCarteira(carteira.acoes));
-                    continue;
-                }
-                int[] pesosEmDecimos = new int[carteira.pesos.length];
-                ArrayList<Integer> doadores = new ArrayList<>();
-                for (int i = 0; i < carteira.pesos.length; i++) {
-                    pesosEmDecimos[i] = (int) Math.round(carteira.pesos[i] * 10);
-                    if (pesosEmDecimos[i] > 0) {
-                        doadores.add(i);
-                    }
-                }
-                if (!doadores.isEmpty()) {
-                    int posicaoDoadora = doadores.get((int) (Math.random() * doadores.size()));
-                    int posicaoReceptora = (int) (Math.random() * (carteira.pesos.length - 1));
-                    if (posicaoReceptora >= posicaoDoadora) {
-                        posicaoReceptora++;
-                    }
-                    int quantidadeTransferida = 1
-                            + (int) (Math.random() * pesosEmDecimos[posicaoDoadora]);
-                    pesosEmDecimos[posicaoDoadora] -= quantidadeTransferida;
-                    pesosEmDecimos[posicaoReceptora] += quantidadeTransferida;
-                    for (int i = 0; i < carteira.pesos.length; i++) {
-                        carteira.pesos[i] = pesosEmDecimos[i] / 10.0;
-                    }
-                }
-            }
-        }
-    }
-
-    public void cruzar(){
-        ArrayList<Carteira> novasCarteiras = new ArrayList<>();
         for (Carteira carteira : populacao) {
-            if(Math.random() < chanceDeSobrevivencia.get(populacao.indexOf(carteira))) { // 5% de chance de cruzamento
-                Carteira carteira2 = populacao.get((int) (Math.random() * populacao.size())); // Seleciona uma carteira aleatória da população
-                Carteira carteira3 = gerarCarteira(carteira, carteira2);
-                novasCarteiras.add(carteira3);
+            if(Math.random() > 0.5) continue; // 50% de chance de mutação
+            double[] pesos = carteira.pesos;
+            int index = (int) (Math.random() * pesos.length);
+            double mutacao = (Math.random() * 0.2) - 0.1; // Gera um valor de mutação entre -0.1 e 0.1
+            pesos[index] += mutacao;
+            if (pesos[index] < 0) {
+                pesos[index] = 0;
             }
+            normalizarPesos(pesos);
         }
-        populacao.addAll(novasCarteiras);
     }
 
-    public void calcularChanceDeSobrevivenciaSharpe() {
-        double[] pontuacoes = new double[populacao.size()];
-        int i = 0;
-        for(Carteira carteira : populacao) {
+    public void reproducao(){
+        ArrayList<Carteira> pais = new ArrayList<>(populacao);
+        ArrayList<Double> chancesPais = new ArrayList<>(chance);
+        for (int i = 0; i < tamanhoPopulacao/2 && !pais.isEmpty(); i++) {
+            Carteira carteira1 = pais.get(selecionarIndiceRoleta(chancesPais));
+            Carteira carteira2 = pais.get(selecionarIndiceRoleta(chancesPais));
+            double[] pesos1 = carteira1.pesos.clone();
+            double[] pesos2 = carteira2.pesos.clone();
+            if (pesos1.length == 0) continue;
+            int pontoCorte = (int) (Math.random() * pesos1.length);
+            Carteira novaCarteira1 = new Carteira(carteira1.acoes);
+            Carteira novaCarteira2 = new Carteira(carteira2.acoes);
+            novaCarteira1.pesos = pesos1;
+            novaCarteira2.pesos = pesos2;
+            for (int j = pontoCorte; j < pesos1.length; j++) {
+                double temp = novaCarteira1.pesos[j];
+                novaCarteira1.pesos[j] = novaCarteira2.pesos[j];
+                novaCarteira2.pesos[j] = temp;
+            }
+            normalizarPesos(novaCarteira1.pesos);
+            normalizarPesos(novaCarteira2.pesos);
+            populacao.add(novaCarteira1);
+            chance.add(0.0);
+            populacao.add(novaCarteira2);
+            chance.add(0.0);
+        }
+    }
+
+    public void analisarPopulacao(){
+        for (Carteira carteira : populacao) {
             carteira.calcularRetornosMensais();
             carteira.calcularRetornoMedio();
             carteira.calcularDesvioPadrao();
             carteira.calcularSharpeRatio();
-            pontuacoes[i++] = carteira.sharpeRatio;
+            carteira.calcularRetornoRealFuturo();
         }
-        calcularChancesDeSobrevivencia(pontuacoes);
     }
 
-    public void calcularChanceDeSobrevivenciaRetorno() {
-        double[] pontuacoes = new double[populacao.size()];
-        int i = 0;
-        for(Carteira carteira : populacao) {
-            carteira.calcularRetornosMensais();
-            carteira.calcularRetornoMedio();
-            pontuacoes[i++] = carteira.retornoMedio;
+    public void atualizarChance(String tipo){
+        if (!tipo.equals("sharpe") && !tipo.equals("retorno")) {
+            throw new IllegalArgumentException("Tipo de analise invalido: " + tipo);
         }
-        calcularChancesDeSobrevivencia(pontuacoes);
-    }
+        ArrayList<Integer> indices = new ArrayList<>();
+        for (int i = 0; i < populacao.size(); i++) indices.add(i);
+        indices.sort((i, j) -> Double.compare(
+                pontuacao(populacao.get(j), tipo), pontuacao(populacao.get(i), tipo)));
 
-    private void calcularChancesDeSobrevivencia(double[] pontuacoes) {
-        chanceDeSobrevivencia.clear();
-        ArrayList<Integer> indicesOrdenados = new ArrayList<>();
-        for (int i = 0; i < pontuacoes.length; i++) {
-            chanceDeSobrevivencia.add(0.0);
-            indicesOrdenados.add(i);
-        }
-        indicesOrdenados.sort((i, j) -> Double.compare(
-                pontuacaoOrdenavel(pontuacoes[j]),
-                pontuacaoOrdenavel(pontuacoes[i])));
-
+        chance.clear();
+        for (int i = 0; i < populacao.size(); i++) chance.add(0.0);
+        double somaPesos = populacao.size() * (populacao.size() + 1.0) / 2.0;
         int inicioGrupo = 0;
-        while (inicioGrupo < indicesOrdenados.size()) {
-            double pontuacao = pontuacaoOrdenavel(pontuacoes[indicesOrdenados.get(inicioGrupo)]);
+        while (inicioGrupo < indices.size()) {
             int fimGrupo = inicioGrupo;
-            while (fimGrupo + 1 < indicesOrdenados.size()
-                    && Double.compare(pontuacaoOrdenavel(
-                            pontuacoes[indicesOrdenados.get(fimGrupo + 1)]), pontuacao) == 0) {
+            double valor = pontuacao(populacao.get(indices.get(inicioGrupo)), tipo);
+            while (fimGrupo + 1 < indices.size()
+                    && Double.compare(valor, pontuacao(
+                            populacao.get(indices.get(fimGrupo + 1)), tipo)) == 0) {
                 fimGrupo++;
             }
-
-            double posicaoMedia = (inicioGrupo + fimGrupo) / 2.0;
-            double chance = indicesOrdenados.size() == 1
-                    ? CHANCE_MAXIMA_SOBREVIVENCIA
-                    : CHANCE_MAXIMA_SOBREVIVENCIA
-                            - posicaoMedia * (CHANCE_MAXIMA_SOBREVIVENCIA
-                                    - CHANCE_MINIMA_SOBREVIVENCIA)
-                                    / (indicesOrdenados.size() - 1);
-            chance = Math.max(CHANCE_MINIMA_SOBREVIVENCIA,
-                    Math.min(CHANCE_MAXIMA_SOBREVIVENCIA, chance));
+            double pesoMedio = populacao.size() - (inicioGrupo + fimGrupo) / 2.0;
+            double probabilidade = pesoMedio / somaPesos;
             for (int i = inicioGrupo; i <= fimGrupo; i++) {
-                chanceDeSobrevivencia.set(indicesOrdenados.get(i), chance);
+                chance.set(indices.get(i), probabilidade);
             }
             inicioGrupo = fimGrupo + 1;
         }
     }
 
-    private double pontuacaoOrdenavel(double pontuacao) {
-        return Double.isNaN(pontuacao) ? Double.NEGATIVE_INFINITY : pontuacao;
+    private double pontuacao(Carteira carteira, String tipo) {
+        double valor = tipo.equals("sharpe") ? carteira.sharpeRatio : carteira.retornoMedio;
+        return Double.isNaN(valor) ? Double.NEGATIVE_INFINITY : valor;
     }
 
-    public void reduzirPopulacao() {
+    private int selecionarIndiceRoleta(ArrayList<Double> chances) {
+        double soma = 0.0;
+        for (double valor : chances) {
+            if (Double.isFinite(valor) && valor > 0.0) soma += valor;
+        }
+        if (soma == 0.0) return (int) (Math.random() * chances.size());
+        double sorteio = Math.random() * soma;
+        for (int i = 0; i < chances.size(); i++) {
+            double valor = chances.get(i);
+            if (Double.isFinite(valor) && valor > 0.0) {
+                sorteio -= valor;
+                if (sorteio < 0.0) return i;
+            }
+        }
+        return chances.size() - 1;
+    }
+
+    public void reduzirPopulacao(){
         ArrayList<Carteira> candidatas = new ArrayList<>(populacao);
-        ArrayList<Double> chances = new ArrayList<>(chanceDeSobrevivencia);
-        ArrayList<Carteira> novaPopulacao = new ArrayList<>();
-        int melhorIndice = 0;
-        for (int i = 0; i < candidatas.size(); i++) {
-            if (chances.get(i) > chances.get(melhorIndice)) {
-                melhorIndice = i;
-            }
-            if (Math.random() < chances.get(i)) {
-                novaPopulacao.add(candidatas.get(i));
-            }
+        ArrayList<Double> chancesCandidatas = new ArrayList<>(chance);
+        ArrayList<Carteira> sobreviventes = new ArrayList<>();
+        int quantidadeSobreviventes = Math.min(tamanhoPopulacao, candidatas.size());
+        while (sobreviventes.size() < quantidadeSobreviventes) {
+            int indice = selecionarIndiceRoleta(chancesCandidatas);
+            sobreviventes.add(candidatas.remove(indice));
+            chancesCandidatas.remove(indice);
         }
-        Carteira melhorCarteira = candidatas.isEmpty() ? null : candidatas.get(melhorIndice);
-        if (tamanhoPopulacao > 0 && melhorCarteira != null && !novaPopulacao.contains(melhorCarteira)) {
-            novaPopulacao.add(melhorCarteira);
-        }
-        while (novaPopulacao.size() > tamanhoPopulacao) {
-            int indice = (int) (Math.random() * novaPopulacao.size());
-            if (novaPopulacao.get(indice) == melhorCarteira) {
-                indice = (indice + 1) % novaPopulacao.size();
-            }
-            novaPopulacao.remove(indice);
-        }
-        while (novaPopulacao.size() < tamanhoPopulacao && !candidatas.isEmpty()) {
-            Carteira carteira1 = candidatas.get((int) (Math.random() * candidatas.size()));
-            Carteira carteira2 = candidatas.get((int) (Math.random() * candidatas.size()));
-            novaPopulacao.add(gerarCarteira(carteira1, carteira2));
-        }
-        int quantidadeImigrantes = Math.min(
-                Math.max(1, tamanhoPopulacao / 10),
-                Math.max(0, novaPopulacao.size() - 1));
-        for (int i = 0; i < quantidadeImigrantes; i++) {
-            int posicao;
-            do {
-                posicao = (int) (Math.random() * novaPopulacao.size());
-            } while (novaPopulacao.get(posicao) == melhorCarteira);
-            novaPopulacao.set(posicao, gerarCarteira(melhorCarteira.acoes));
-        }
-        populacao = novaPopulacao;
-        chanceDeSobrevivencia.clear();
+        populacao = sobreviventes;
+        chance.clear();
     }
 
-    public void mostrarPopulacao() {
+    public void encontrarMelhorCarteira(String tipo){
+        Carteira melhorCarteira = populacao.get(0);
         for (Carteira carteira : populacao) {
-            System.out.print("Pesos: ");
-            for (double peso : carteira.pesos) {
-                System.out.print(peso + " ");
-            }
-            System.out.println();
-        }
-    }
-
-    public void mostrarChanceDeSobrevivencia() {
-        for (double chance : chanceDeSobrevivencia) {
-            System.out.println(chance);
-        }
-    }
-
-    public void mostrarMelhorCarteiraSharpe() {
-        Carteira melhorCarteira = null;
-        for (Carteira carteira : populacao) {
-            if (melhorCarteira == null || carteira.sharpeRatio > melhorCarteira.sharpeRatio) {
-                melhorCarteira = carteira;
+            if(tipo.equals("sharpe")){
+                if(carteira.sharpeRatio > melhorCarteira.sharpeRatio){
+                    melhorCarteira = carteira;
+                }
+            } else if (tipo.equals("retorno")){
+                if(carteira.retornoMedio > melhorCarteira.retornoMedio){
+                    melhorCarteira = carteira;
+                }
             }
         }
-        System.out.print("Melhor Carteira: ");
-        for (double peso : melhorCarteira.pesos) {
-            System.out.print(peso + " ");
-        }
-        System.out.println("Sharpe Ratio: " + melhorCarteira.sharpeRatio);
-        System.out.println();
-    }
-
-    public void mostrarMelhorCarteiraRetorno() {
-        Carteira melhorCarteira = null;
-        for (Carteira carteira : populacao) {
-            if (melhorCarteira == null || carteira.retornoMedio > melhorCarteira.retornoMedio) {
-                melhorCarteira = carteira;
-            }
-        }
-        System.out.print("Melhor Carteira: ");
+        System.out.println("Melhor Carteira:");
+        System.out.println("Pesos: ");
         for (double peso : melhorCarteira.pesos) {
             System.out.print(peso + " ");
         }
         System.out.println("Retorno Medio: " + melhorCarteira.retornoMedio);
-        System.out.println();
+        System.out.println("Sharpe Ratio: " + melhorCarteira.sharpeRatio);
+        System.out.println("Retorno Real Futuro: " + melhorCarteira.retornoRealFuturo);
     }
 
-    public void executarAlgoritmo(int numeroGeracoes, int tipoDeAnalise) {
-        for (int i = 0; i < numeroGeracoes; i++) {
+    public void executarAlgoritmo(int geracoes, int tipo){
+        for (int i = 0; i < geracoes; i++) {
             mutacao();
-            if(tipoDeAnalise == 1) {
-                calcularChanceDeSobrevivenciaSharpe();
-            } else {
-                calcularChanceDeSobrevivenciaRetorno();
+            analisarPopulacao();
+            if(tipo == 1){
+                atualizarChance("sharpe");
+            } else if (tipo == 2){
+                atualizarChance("retorno");
             }
-            cruzar();
-            if(tipoDeAnalise == 1) {
-                calcularChanceDeSobrevivenciaSharpe();
-            } else {
-                calcularChanceDeSobrevivenciaRetorno();
+            reproducao();
+            analisarPopulacao();
+            if(tipo == 1){
+                atualizarChance("sharpe");
+            } else if (tipo == 2){
+                atualizarChance("retorno");
             }
             reduzirPopulacao();
         }
-        mostrarPopulacao();
-        mostrarChanceDeSobrevivencia();
-        if (tipoDeAnalise == 1) {
-            calcularChanceDeSobrevivenciaSharpe();
-            mostrarMelhorCarteiraSharpe();
-        } else {
-            calcularChanceDeSobrevivenciaRetorno();
-            mostrarMelhorCarteiraRetorno();
+        if(tipo == 1){
+            analisarPopulacao();
+            encontrarMelhorCarteira("sharpe");
+        } else if (tipo == 2){
+            analisarPopulacao();
+            encontrarMelhorCarteira("retorno");
         }
     }
+
 }

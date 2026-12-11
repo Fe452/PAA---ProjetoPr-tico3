@@ -5,8 +5,8 @@ public class App {
         
         algoritmo.gerarCombinacoesPesos();
         AlgoritmoEvolutivo algoritmoEvolutivo = new AlgoritmoEvolutivo(acoes, 1000);
-        algoritmoEvolutivo.executarAlgoritmo(10000, 2);
-        algoritmoEvolutivo = new AlgoritmoEvolutivo(acoes, 100);  
-        algoritmoEvolutivo.executarAlgoritmo(10000, 1);   
+        algoritmoEvolutivo.executarAlgoritmo(1000, 2);
+        algoritmoEvolutivo = new AlgoritmoEvolutivo(acoes, 1000);  
+        algoritmoEvolutivo.executarAlgoritmo(1000, 1);   
     }
 }
